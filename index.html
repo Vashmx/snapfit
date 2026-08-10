@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#028090">
+<title>SnapFit</title>
+<style>
+  :root{
+    --primary:#028090;--secondary:#00A896;--accent:#02C39A;
+    --dark:#022C3C;--light:#F4FBFA;--text:#1C2B2E;--muted:#6B7A7C;
+    --card:#fff;--border:#E0EDEC;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+    background:var(--light);
+    color:var(--text);
+  }
+  .app{
+    width:100%;max-width:430px;margin:0 auto;
+    height:100%;display:flex;flex-direction:column;
+    overflow:hidden;
+  }
+  @media(min-width:500px){
+    body{background:#1a1a1a;display:flex;justify-content:center;align-items:center;}
+    .app{
+      height:812px;border-radius:40px;overflow:hidden;
+      box-shadow:0 20px 60px rgba(0,0,0,.5);border:6px solid #111;
+      margin:20px auto;
+    }
+  }
+  header{
+    background:var(--primary);color:#fff;
+    padding:calc(12px + var(--safe-top)) 20px 14px;
+    text-align:center;flex-shrink:0;
+  }
+  header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.5px;}
+  header p{margin:3px 0 0;font-size:11.5px;color:var(--accent);font-weight:500;}
+  .content{
+    flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:14px 16px calc(14px + var(--safe-bottom));
+  }
+  .card{
+    background:var(--card);border-radius:14px;
+    padding:14px;margin-bottom:12px;border:1px solid var(--border);
+  }
+  .label{font-size:12px;font-weight:700;color:var(--text);margin-bottom:8px;}
+  .goal-row{display:flex;gap:6px;}
+  .goal-btn{
+    flex:1;padding:10px 4px;border-radius:10px;
+    border:1.5px solid var(--border);background:var(--card);
+    font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;text-align:center;
+    transition:all .15s;
+  }
+  .goal-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .camera-area{
+    border-radius:14px;overflow:hidden;margin-bottom:12px;
+    position:relative;background:#0d3a44;
+    border:2px dashed #2C6E76;
+    min-height:200px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  .camera-area img{
+    width:100%;height:100%;object-fit:cover;
+    position:absolute;top:0;left:0;border-radius:12px;
+  }
+  .camera-area .placeholder{
+    text-align:center;color:#B7E4DC;padding:30px 20px;position:relative;z-index:2;
+  }
+  .camera-area .placeholder .icon{font-size:40px;margin-bottom:6px;}
+  .camera-area .placeholder p{font-size:13px;margin:0;}
+  #fileInput{display:none;}
+  .scan-btn{
+    width:100%;padding:14px;border:none;border-radius:12px;
+    background:var(--accent);color:var(--dark);
+    font-size:15px;font-weight:700;cursor:pointer;
+    margin-bottom:12px;transition:opacity .15s;
+  }
+  .scan-btn:disabled{opacity:.4;cursor:default;}
+  .scan-btn:active:not(:disabled){opacity:.8;}
+  .loading{display:none;text-align:center;padding:20px;font-size:13px;color:var(--primary);font-weight:600;}
+  .loading.show{display:block;}
+  .spinner{
+    width:24px;height:24px;border:3px solid #D6EDEA;border-top-color:var(--primary);
+    border-radius:50%;margin:0 auto 10px;animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .result{display:none;}
+  .result.show{display:block;}
+  .food-name{font-size:16px;font-weight:700;color:var(--dark);margin:0 0 2px;}
+  .confidence{font-size:11px;color:var(--muted);margin-bottom:10px;}
+  .macros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+  .macro{background:var(--light);border-radius:10px;padding:10px 4px;text-align:center;}
+  .macro .v{font-size:16px;font-weight:700;color:var(--primary);}
+  .macro .l{font-size:10px;color:var(--muted);margin-top:2px;}
+  .plan-label{font-size:11px;font-weight:700;color:var(--primary);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.3px;}
+  .progress-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text);margin-bottom:4px;}
+  .bar{height:8px;border-radius:5px;background:#E4F0EF;overflow:hidden;margin-bottom:10px;}
+  .bar .fill{height:100%;background:var(--secondary);border-radius:5px;transition:width .5s;}
+  .tip-box{
+    background:#EAF7F4;border-left:3px solid var(--accent);
+    border-radius:0 8px 8px 0;padding:10px 12px;
+    font-size:12px;color:var(--text);line-height:1.5;margin-top:6px;
+  }
+  .reset-link{
+    display:block;text-align:center;margin:8px 0 4px;
+    font-size:12px;color:var(--secondary);cursor:pointer;
+    text-decoration:underline;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>SnapFit</h1>
+    <p>From plate to plan — in one photo</p>
+  </header>
+  <div class="content">
+
+    <div class="card">
+      <div class="label">Your goal</div>
+      <div class="goal-row" id="goalRow">
+        <button class="goal-btn active" data-goal="lose">Lose fat</button>
+        <button class="goal-btn" data-goal="gain">Gain muscle</button>
+        <button class="goal-btn" data-goal="maintain">Maintain</button>
+      </div>
+    </div>
+
+    <div class="camera-area" id="cameraBox">
+      <div class="placeholder" id="placeholder">
+        <div class="icon">📷</div>
+        <p>Tap to take a photo of your food</p>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" capture="environment">
+    </div>
+
+    <button class="scan-btn" id="scanBtn" disabled>Scan food</button>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      Analyzing with AI…
+    </div>
+
+    <div class="result" id="result">
+      <div class="card">
+        <p class="food-name" id="foodName">—</p>
+        <p class="confidence" id="confidence">—</p>
+        <div class="macros">
+          <div class="macro"><div class="v" id="cal">0</div><div class="l">kcal</div></div>
+          <div class="macro"><div class="v" id="prot">0g</div><div class="l">Protein</div></div>
+          <div class="macro"><div class="v" id="carbs">0g</div><div class="l">Carbs</div></div>
+          <div class="macro"><div class="v" id="fat">0g</div><div class="l">Fat</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="plan-label">Today's plan</div>
+        <div class="progress-row"><span>Calories</span><span id="calTxt">0 / 0 kcal</span></div>
+        <div class="bar"><div class="fill" id="calBar" style="width:0%"></div></div>
+        <div class="progress-row"><span>Protein</span><span id="protTxt">0 / 0 g</span></div>
+        <div class="bar"><div class="fill" id="protBar" style="width:0%"></div></div>
+        <div class="tip-box" id="tip"></div>
+      </div>
+
+      <span class="reset-link" id="resetLink">Scan another meal</span>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const FOODS=[
+  {name:"Grilled chicken with rice and vegetables",cal:520,p:42,c:55,f:14},
+  {name:"Tacos al pastor (3 pcs)",cal:610,p:28,c:48,f:32},
+  {name:"Caesar salad with grilled chicken",cal:380,p:30,c:14,f:22},
+  {name:"Cheeseburger with fries",cal:890,p:34,c:76,f:48},
+  {name:"Oatmeal with banana and peanut butter",cal:410,p:14,c:58,f:14},
+  {name:"Mixed fruit bowl",cal:150,p:2,c:36,f:1},
+  {name:"Beef and bean burrito",cal:650,p:32,c:70,f:26},
+  {name:"Greek yogurt with granola",cal:290,p:18,c:34,f:9},
+  {name:"Salmon fillet with steamed broccoli",cal:440,p:38,c:12,f:24},
+  {name:"Pasta with tomato sauce and cheese",cal:560,p:18,c:72,f:20},
+  {name:"Protein smoothie bowl",cal:350,p:28,c:42,f:8},
+  {name:"Rice bowl with beans and avocado",cal:480,p:16,c:64,f:18},
+];
+
+const GOALS={
+  lose:{cal:1800,prot:130,tip:"You're in a calorie deficit — great pace for fat loss. Keep protein high to protect muscle mass."},
+  gain:{cal:2800,prot:170,tip:"You still have calories and protein left. Add a post-workout shake to hit your muscle-gain target."},
+  maintain:{cal:2200,prot:140,tip:"Right on track to maintain your weight. Balanced macros — keep it up."},
+};
+
+let goal="lose",logCal=0,logProt=0,photoOk=false;
+
+const $=id=>document.getElementById(id);
+const goalRow=$("goalRow"),cameraBox=$("cameraBox"),fileInput=$("fileInput");
+const scanBtn=$("scanBtn"),loading=$("loading"),result=$("result");
+
+goalRow.onclick=e=>{
+  const b=e.target.closest(".goal-btn");
+  if(!b)return;
+  [...goalRow.children].forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  goal=b.dataset.goal;
+  if(logCal>0)updatePlan();
+};
+
+cameraBox.onclick=()=>fileInput.click();
+
+fileInput.onchange=()=>{
+  const f=fileInput.files[0];
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    const ph=$("placeholder");
+    if(ph)ph.style.display="none";
+    const old=cameraBox.querySelector("img");
+    if(old)old.remove();
+    const img=document.createElement("img");
+    img.src=e.target.result;
+    cameraBox.appendChild(img);
+    photoOk=true;
+    scanBtn.disabled=false;
+  };
+  r.readAsDataURL(f);
+};
+
+scanBtn.onclick=()=>{
+  if(!photoOk)return;
+  result.classList.remove("show");
+  loading.classList.add("show");
+  scanBtn.disabled=true;
+
+  setTimeout(()=>{
+    const food=FOODS[Math.floor(Math.random()*FOODS.length)];
+    const conf=Math.floor(Math.random()*11)+86;
+    $("foodName").textContent=food.name;
+    $("confidence").textContent=conf+"% confidence · tap to correct";
+    $("cal").textContent=food.cal;
+    $("prot").textContent=food.p+"g";
+    $("carbs").textContent=food.c+"g";
+    $("fat").textContent=food.f+"g";
+    logCal+=food.cal;
+    logProt+=food.p;
+    updatePlan();
+    loading.classList.remove("show");
+    result.classList.add("show");
+    scanBtn.disabled=false;
+  },1500);
+};
+
+$("resetLink").onclick=()=>{
+  result.classList.remove("show");
+  photoOk=false;
+  scanBtn.disabled=true;
+  const ph=$("placeholder");
+  if(ph)ph.style.display="";
+  const img=cameraBox.querySelector("img");
+  if(img)img.remove();
+  fileInput.value="";
+};
+
+function updatePlan(){
+  const g=GOALS[goal];
+  const cp=Math.min(100,Math.round(logCal/g.cal*100));
+  const pp=Math.min(100,Math.round(logProt/g.prot*100));
+  $("calTxt").textContent=logCal+" / "+g.cal+" kcal";
+  $("calBar").style.width=cp+"%";
+  $("protTxt").textContent=logProt+" / "+g.prot+" g";
+  $("protBar").style.width=pp+"%";
+  $("tip").textContent=g.tip;
+}
+</script>
+</body>
+</html>
